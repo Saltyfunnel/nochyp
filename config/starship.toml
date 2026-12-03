@@ -1,0 +1,26 @@
+# Minimal Starship prompt (Arch + current dir). Colours follow the terminal palette.
+add_newline = true
+format = """$os $directory$character"""
+
+[os]
+symbols = { "Arch" = " " }
+style = "bold fg:4"
+format = "[$symbol]($style)"
+disabled = false
+
+[directory]
+style = "fg:5"
+format = "[$path]($style)"
+truncation_length = 3
+home_symbol = "~"
+disabled = false
+
+[character]
+success_symbol = "[>](fg:7) "
+error_symbol   = "[>](fg:9) "
+
+[time]
+disabled = true
+
+[fill]
+disabled = true

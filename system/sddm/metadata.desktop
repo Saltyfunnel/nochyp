@@ -1,0 +1,8 @@
+[SddmGreeterTheme]
+Name=Noctalia
+Description=Minimal login theme using the Noctalia Material You scheme
+Author=Custom
+Type=sddm-theme
+MainScript=Main.qml
+ConfigFile=theme.conf
+QtVersion=6

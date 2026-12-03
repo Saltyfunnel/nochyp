@@ -1,0 +1,11 @@
+mpv
+imv
+qbittorrent
+libreoffice-fresh
+zed
+steam
+gnome-disk-utility
+ntfs-3g
+dosfstools
+localsend-bin
+zen-browser-bin

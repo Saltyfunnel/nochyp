@@ -1,0 +1,4 @@
+# Fallback login manager: installed but NOT enabled.
+# Use it if the greeter fails: sudo systemctl disable greetd && sudo systemctl enable sddm
+sddm
+xorg-server

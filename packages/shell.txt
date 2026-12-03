@@ -3,7 +3,7 @@ hyprland
 xdg-desktop-portal-hyprland
 xdg-desktop-portal-gtk
 kitty
-ttf-jetbrains-mono-nerd
+ttf-hack-nerd
 
 # Noctalia v5 + Luciole (noctalia-git pulls in its own runtime deps)
 noctalia-git

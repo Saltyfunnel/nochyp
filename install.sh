@@ -4,6 +4,7 @@
 # Fresh minimal Arch install -> Hyprland + Noctalia v5 desktop shell (with Spicetify).
 # Noctalia v5 is a native Wayland shell (no Quickshell/QML), so no Qt shell deps here.
 # File manager: Luciole (noctalia-dev/luciole).
+# Greeter: Noctalia greeter via greetd + cage (sddm is installed but disabled as a fallback).
 # Packages live in packages/*.txt, configs in config/, system files in system/.
 #
 # Optional env vars:
@@ -120,8 +121,11 @@ install_list "$REPO_DIR/packages/base.txt"
 echo "==> Apps"
 install_list "$REPO_DIR/packages/apps.txt"
 
-echo "==> Login manager"
+echo "==> Greeter (greetd + cage)"
 install_list "$REPO_DIR/packages/login.txt"
+
+echo "==> Fallback login manager (sddm, not enabled)"
+install_list "$REPO_DIR/packages/fallback.txt"
 
 # --- 3. Configs ---
 
@@ -147,45 +151,13 @@ while IFS= read -r -d '' f; do
     deploy "$f" "$XDG_CONFIG_HOME/$rel"
 done < <(find "$REPO_DIR/config" -type f -print0)
 
-# --- 4. SDDM login theme driven by Noctalia's colours ---
-# SDDM can't read your home directory, so Noctalia renders a theme.conf from a
-# user template into ~/.cache/noctalia-sddm/ and a post_hook copies it into the
-# theme dir whenever the scheme/wallpaper changes.
-# Needs one manual step after first login: Noctalia Settings -> Color Scheme ->
-# Templates -> Advanced -> enable "User templates".
+# --- 4. Noctalia greeter (greetd + cage) ---
 
-echo "==> SDDM theme"
-SDDM_THEME_DIR="/usr/share/sddm/themes/noctalia"
-RENDER_DIR="$HOME/.cache/noctalia-sddm"
-NOCTALIA_DIR="$XDG_CONFIG_HOME/noctalia"
-mkdir -p "$RENDER_DIR"
-
-sudo mkdir -p "$SDDM_THEME_DIR" /etc/sddm.conf.d
-sudo install -m 644 "$REPO_DIR/system/sddm/Main.qml" "$SDDM_THEME_DIR/Main.qml"
-sudo install -m 644 "$REPO_DIR/system/sddm/metadata.desktop" "$SDDM_THEME_DIR/metadata.desktop"
-sudo install -m 644 "$REPO_DIR/system/sddm/10-theme.conf" /etc/sddm.conf.d/10-theme.conf
-# theme.conf is the only file the hook rewrites, so make just that file yours.
-sudo install -m 644 "$REPO_DIR/system/sddm/theme.conf" "$SDDM_THEME_DIR/theme.conf"
-sudo chown "$USER" "$SDDM_THEME_DIR/theme.conf"
-
-# Register the Noctalia user template (the template file itself comes from config/).
-USER_TEMPLATES="$NOCTALIA_DIR/user-templates.toml"
-mkdir -p "$NOCTALIA_DIR"
-touch "$USER_TEMPLATES"
-if ! grep -q '^\[templates.sddm\]' "$USER_TEMPLATES"; then
-    {
-        echo
-        echo "[templates.sddm]"
-        echo "input_path = \"$NOCTALIA_DIR/templates/sddm-theme.conf\""
-        echo "output_path = \"$RENDER_DIR/theme.conf\""
-        echo "post_hook = \"cp -f $RENDER_DIR/theme.conf $SDDM_THEME_DIR/theme.conf\""
-    } >> "$USER_TEMPLATES"
-fi
-
-# If a scheme has already been rendered, apply it right away.
-if [[ -f "$RENDER_DIR/theme.conf" ]]; then
-    cp -f "$RENDER_DIR/theme.conf" "$SDDM_THEME_DIR/theme.conf"
-fi
+echo "==> Noctalia greeter (greetd)"
+sudo mkdir -p /etc/greetd
+sudo cp "$REPO_DIR/system/greetd/config.toml" /etc/greetd/config.toml
+# cage needs GPU access as the greeter user
+sudo usermod -aG video greeter || true
 
 # --- 5. Wallpapers ---
 
@@ -262,7 +234,7 @@ echo "==> Enabling system services"
 sudo systemctl enable --now NetworkManager
 sudo systemctl enable --now bluetooth
 sudo systemctl enable --now power-profiles-daemon
-sudo systemctl enable sddm
+sudo systemctl enable greetd
 
 # --- 10. Shell default ---
 
@@ -274,7 +246,7 @@ fi
 xdg-user-dirs-update
 
 echo
-echo "==> Installation complete! Reboot, select Hyprland in SDDM, and Noctalia starts with the session."
+echo "==> Installation complete! Reboot, log in via the Noctalia greeter, and Noctalia starts with the session."
 echo
 echo "Existing configs were backed up to .bak and overwritten (run with OVERWRITE=0 to keep yours)."
 echo
@@ -283,7 +255,6 @@ echo "Super+F Luciole, Super+B Zen, Super+C Zed, Super+S Spotify, Super+I btop, 
 echo
 echo "After first login:"
 echo "  - Noctalia Settings -> Shell -> enable Screen Corners (size is the radius in px)"
-echo "  - Noctalia Settings -> Color Scheme -> Templates: toggle on GTK and Qt, and under Advanced enable User templates (SDDM theme)"
-echo "  - Change the wallpaper or scheme once so the SDDM login colours render"
+echo "  - Noctalia Settings -> Color Scheme -> Templates: toggle on GTK and Qt"
 echo "  - qt6ct: Color Scheme tab -> pick 'noctalia' -> Apply; Icon Theme tab -> Colloid-Dynamic-Dark (Papirus-Dark if Colloid failed)"
 echo "  - Check Luciole and Zen window classes with 'hyprctl clients' if opacity rules don't apply"

@@ -1,3 +1,2 @@
 # Noctalia greeter runs on greetd + cage
-greetd
-cage
+sddm

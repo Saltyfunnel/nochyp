@@ -4,7 +4,7 @@
 # Fresh minimal Arch install -> Hyprland + Noctalia v5 desktop shell (with Spicetify).
 # Noctalia v5 is a native Wayland shell (no Quickshell/QML), so no Qt shell deps here.
 # File manager: Luciole (noctalia-dev/luciole).
-# Greeter: Noctalia greeter via greetd + cage (sddm is installed but disabled as a fallback).
+# Display manager: SDDM.
 # Packages live in packages/*.txt, configs in config/, system files in system/.
 #
 # Optional env vars:
@@ -121,11 +121,8 @@ install_list "$REPO_DIR/packages/base.txt"
 echo "==> Apps"
 install_list "$REPO_DIR/packages/apps.txt"
 
-echo "==> Greeter (greetd + cage)"
+echo "==> Display manager (sddm)"
 install_list "$REPO_DIR/packages/login.txt"
-
-echo "==> Fallback login manager (sddm, not enabled)"
-install_list "$REPO_DIR/packages/fallback.txt"
 
 # --- 3. Configs ---
 
@@ -151,15 +148,7 @@ while IFS= read -r -d '' f; do
     deploy "$f" "$XDG_CONFIG_HOME/$rel"
 done < <(find "$REPO_DIR/config" -type f -print0)
 
-# --- 4. Noctalia greeter (greetd + cage) ---
-
-echo "==> Noctalia greeter (greetd)"
-sudo mkdir -p /etc/greetd
-sudo cp "$REPO_DIR/system/greetd/config.toml" /etc/greetd/config.toml
-# cage needs GPU access as the greeter user
-sudo usermod -aG video greeter || true
-
-# --- 5. Wallpapers ---
+# --- 4. Wallpapers ---
 
 WALLPAPER_REPO="${WALLPAPER_REPO:-https://github.com/Saltyfunnel/Wallpapers.git}"
 WALLPAPER_SRC="$HOME/.local/share/wallpapers"
@@ -180,7 +169,7 @@ if [[ -d "$WALLPAPER_SRC" ]]; then
     )
 fi
 
-# --- 6. Browser & Media ---
+# --- 5. Browser & Media ---
 
 echo "==> Default browser (Zen)"
 xdg-settings set default-web-browser zen.desktop 2>/dev/null || true
@@ -199,7 +188,7 @@ else
     echo "    WARN: Spotify or Spicetify installation failed."
 fi
 
-# --- 7. Colloid-Dynamic icons (your fork) ---
+# --- 6. Colloid-Dynamic icons (your fork) ---
 
 echo "==> Colloid-Dynamic icons"
 COLLOID_SRC="$HOME/.local/share/colloid-src"
@@ -213,7 +202,7 @@ if [[ -f "$COLLOID_SRC/install.sh" ]]; then
         || echo "    WARN: Colloid install failed; falling back to Papirus."
 fi
 
-# --- 8. GTK / icon theme defaults + file manager ---
+# --- 7. GTK / icon theme defaults + file manager ---
 
 echo "==> GTK / icon theme defaults"
 # These can fail from a TTY with no D-Bus session; if so, run them once after first login.
@@ -228,15 +217,15 @@ gsettings set org.gnome.desktop.interface icon-theme "$ICON_THEME" || true
 gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark' || true
 xdg-mime default dev.noctalia.luciole.desktop inode/directory || true
 
-# --- 9. Services ---
+# --- 8. Services ---
 
 echo "==> Enabling system services"
 sudo systemctl enable --now NetworkManager
 sudo systemctl enable --now bluetooth
 sudo systemctl enable --now power-profiles-daemon
-sudo systemctl enable greetd
+sudo systemctl enable sddm
 
-# --- 10. Shell default ---
+# --- 9. Shell default ---
 
 if [[ "$(getent passwd "$USER" | cut -d: -f7)" != "/usr/bin/fish" ]]; then
     echo "==> Setting fish as default shell"
@@ -246,7 +235,7 @@ fi
 xdg-user-dirs-update
 
 echo
-echo "==> Installation complete! Reboot, log in via the Noctalia greeter, and Noctalia starts with the session."
+echo "==> Installation complete! Reboot, log in via SDDM, and Noctalia starts with the session."
 echo
 echo "Existing configs were backed up to .bak and overwritten (run with OVERWRITE=0 to keep yours)."
 echo
